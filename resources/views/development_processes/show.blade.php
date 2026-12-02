@@ -1,4 +1,3 @@
-
 @php
     $process = $process ?? $development_process ?? null;
 
@@ -235,7 +234,7 @@
         ],
     ];
 
-    $normalizedResponses = [];
+        $normalizedResponses = [];
 
     foreach ($responses as $key => $value) {
         $normalizedResponses[mb_strtolower(trim((string) $key))] = $value;
@@ -346,7 +345,7 @@
                 </div>
             </section>
 
-            @foreach ($sections as $sectionIndex => $section)
+                @foreach ($sections as $sectionIndex => $section)
                 <section class="dp-card dp-topic">
                     <h2 class="dp-section-title">{{ $section['title'] }}</h2>
 
@@ -406,16 +405,16 @@
 
     <style>
         .dp-show {
-            color: #42564a;
+            color: #243129;
         }
 
         .dp-card {
             margin-bottom: 22px;
             padding: 22px;
-            border: 1px solid #e2e8e2;
+            border: 1px solid #e4e8e2;
             border-radius: 14px;
-            background: #fff;
-            box-shadow: 0 3px 14px rgba(31, 81, 58, .045);
+            background: #fffdf9;
+            box-shadow: 0 3px 14px rgba(36, 49, 41, .045);
         }
 
         .dp-institution {
@@ -463,7 +462,7 @@
             overflow-wrap: anywhere;
         }
 
-        .dp-section-title {
+                .dp-section-title {
             margin-bottom: 14px;
             padding-bottom: 10px;
             border-bottom: 1px solid #d7e1d8;
@@ -487,14 +486,14 @@
         .dp-table th,
         .dp-table td {
             padding: 10px;
-            border: 1px solid #d7dee5;
+            border: 1px solid #e1e7e0;
             text-align: left;
             vertical-align: top;
             overflow-wrap: anywhere;
         }
 
         .dp-table th {
-            background: #f1f4ef;
+            background: #f1f5ef;
             color: #26382d;
             font-size: .72rem;
             font-weight: 800;
@@ -542,7 +541,7 @@
             padding-top: 30px;
         }
 
-        .dp-signature {
+                .dp-signature {
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -599,73 +598,15 @@
             background: #1f513a;
         }
 
-        .dp-secondary {
+                .dp-secondary {
             background: #fff;
             color: #42564a;
         }
 
         .dp-secondary:hover {
-            background: #f1f4ef;
+            background: #f1f5ef;
         }
 
-        .dark .dp-card {
-            background: #14271e;
-            border-color: #294236;
-            box-shadow: none;
-            color: #d1dbd3;
-        }
-
-        .dark .dp-institution {
-            border-color: #76b58f;
-        }
-
-        .dark .dp-institution h2,
-        .dark .dp-section-title,
-        .dark .dp-signature strong {
-            color: #8cc9a3;
-        }
-
-        .dark .dp-institution h3,
-        .dark .dp-information strong,
-        .dark .dp-question,
-        .dark .dp-text-content,
-        .dark .dp-signature span,
-        .dark .dp-motto {
-            color: #d1dbd3;
-        }
-
-        .dark .dp-information span,
-        .dark .dp-empty {
-            color: #91a197;
-        }
-
-        .dark .dp-section-title {
-            border-color: #294236;
-        }
-
-        .dark .dp-table th {
-            background: #1a3025;
-            color: #d1dbd3;
-        }
-
-        .dark .dp-table td,
-        .dark .dp-table th {
-            border-color: #496253;
-        }
-
-        .dark .dp-answer {
-            color: #8cc9a3;
-        }
-
-        .dark .dp-signature-line {
-            background: #91a197;
-        }
-
-        .dark .dp-secondary {
-            background: #1a3025;
-            color: #d1dbd3;
-            border-color: #294236;
-        }
 
         @media (max-width: 640px) {
             .dp-card {
@@ -722,7 +663,7 @@
                 display: none !important;
             }
 
-            .dp-card {
+                        .dp-card {
                 margin-bottom: 12px;
                 padding: 12px;
                 border: 1px solid #aaa !important;
