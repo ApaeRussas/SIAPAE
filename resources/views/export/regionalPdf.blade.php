@@ -1,6 +1,7 @@
 <x-header-export
     title="Relatório Regional"
-    headerOld>
+    headerOld
+    timbreImagens>
 
     <main>
         <br>
@@ -26,7 +27,7 @@
         </div>
     </main>
 
-    <div class="signature">
+    <div class="signature" style="position: static !important; bottom: auto !important; margin-top: 30px; text-align: center; page-break-inside: avoid; width: 100%;">
         ___________________________________________________ <br> 
         {{$data->coordinator->name}} <br>
     </div>

@@ -1,5 +1,48 @@
-
 <x-app-layout>
+
+    @php
+        /*
+        |--------------------------------------------------------------------------
+        | TIMBRE DA APAE (impressão)
+        |--------------------------------------------------------------------------
+        | Imagens em public/img: apae-cabecalh* e apae-rodape*
+        */
+
+        $arquivosCabecalho = glob(public_path('img/apae-cabecalh*')) ?: [];
+        $arquivosRodape = glob(public_path('img/apae-rodape*')) ?: [];
+
+        $caminhoCabecalho = !empty($arquivosCabecalho) ? $arquivosCabecalho[0] : null;
+        $caminhoRodape = !empty($arquivosRodape) ? $arquivosRodape[0] : null;
+
+        $urlCabecalho = $caminhoCabecalho ? asset('img/' . basename($caminhoCabecalho)) : null;
+        $urlRodape = $caminhoRodape ? asset('img/' . basename($caminhoRodape)) : null;
+
+        // A4 retrato em pt
+        $larguraPagina = 595.28;
+        $margemLateral = 28;
+        $larguraUtil = $larguraPagina - (2 * $margemLateral);
+        $folgaBorda = 14;
+        $folgaConteudo = 8;
+
+        $dimCabecalho = $caminhoCabecalho ? @getimagesize($caminhoCabecalho) : false;
+        $dimRodape = $caminhoRodape ? @getimagesize($caminhoRodape) : false;
+
+        $alturaCabecalho = ($dimCabecalho && $dimCabecalho[0] > 0)
+            ? round($larguraUtil * $dimCabecalho[1] / $dimCabecalho[0], 2)
+            : 0;
+
+        $alturaRodape = ($dimRodape && $dimRodape[0] > 0)
+            ? round($larguraUtil * $dimRodape[1] / $dimRodape[0], 2)
+            : 0;
+
+        $espacoTopo = $folgaBorda + $alturaCabecalho + $folgaConteudo;
+        $espacoRodape = $folgaBorda + $alturaRodape + $folgaConteudo;
+
+        $fmt = function ($valor) {
+            return number_format($valor, 2, '.', '');
+        };
+    @endphp
+
     <x-slot name="header">
         <div class="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
             <div>
@@ -554,6 +597,29 @@
             font-size: 0.8125rem;
         }
 
+        /* =====================================================
+           TIMBRE: na tela o timbre fica escondido e a tabela de
+           layout se comporta como blocos normais.
+           ===================================================== */
+
+        @media screen {
+            .apae-print-header,
+            .apae-print-footer,
+            .apae-tipo,
+            .print-layout thead,
+            .print-layout tfoot {
+                display: none;
+            }
+
+            .print-layout,
+            .print-layout > tbody,
+            .print-layout > tbody > tr,
+            .print-layout > tbody > tr > td {
+                display: block;
+                width: 100%;
+            }
+        }
+
         @media (max-width: 900px) {
             .sa-filter-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -620,7 +686,7 @@
         @media print {
             @page {
                 size: A4 portrait;
-                margin: 7mm;
+                margin: 0;
             }
 
             html,
@@ -662,6 +728,80 @@
                 background: #FFFFFF !important;
                 color: #243129 !important;
             }
+
+            /* ---------- TIMBRE DA APAE ---------- */
+
+            #monthly-print .apae-print-header {
+                position: fixed !important;
+                top: {{ $fmt($folgaBorda) }}pt;
+                left: {{ $fmt($margemLateral) }}pt;
+                width: {{ $fmt($larguraUtil) }}pt;
+                height: {{ $fmt($alturaCabecalho) }}pt;
+                background: #FFFFFF;
+                z-index: 10;
+            }
+
+            #monthly-print .apae-print-footer {
+                position: fixed !important;
+                bottom: {{ $fmt($folgaBorda) }}pt;
+                left: {{ $fmt($margemLateral) }}pt;
+                width: {{ $fmt($larguraUtil) }}pt;
+                height: {{ $fmt($alturaRodape) }}pt;
+                background: #FFFFFF;
+                z-index: 10;
+            }
+
+            #monthly-print .apae-print-header img,
+            #monthly-print .apae-print-footer img {
+                display: block !important;
+                width: 100%;
+                height: 100%;
+            }
+
+            #monthly-print .print-layout {
+                width: 100%;
+                border-collapse: collapse;
+            }
+
+            #monthly-print .print-layout td {
+                padding: 0;
+            }
+
+            #monthly-print .spacer-top {
+                height: {{ $fmt($espacoTopo) }}pt;
+            }
+
+            #monthly-print .spacer-bottom {
+                height: {{ $fmt($espacoRodape) }}pt;
+            }
+
+            #monthly-print .print-body {
+                padding: 0 {{ $fmt($margemLateral) }}pt !important;
+                vertical-align: top;
+            }
+
+            #monthly-print .print-body > .sa-wrap {
+                max-width: none !important;
+                padding-left: 0 !important;
+                padding-right: 0 !important;
+            }
+
+            #monthly-print .apae-tipo {
+                text-align: right;
+                margin: 0 0 8px 0;
+            }
+
+            #monthly-print .apae-tipo span {
+                display: inline-block;
+                border: 1px solid #000;
+                padding: 4px 14px;
+                font-size: 12px;
+                font-family: Arial, sans-serif;
+                text-align: center;
+                color: #000 !important;
+            }
+
+            /* ---------- CONTEÚDO ---------- */
 
             #monthly-print .monthly-filter-card,
             #monthly-print form,
@@ -846,7 +986,44 @@
     </style>
 
     <div id="monthly-print" class="py-6">
-        <div class="mx-auto max-w-7xl space-y-5 px-4 sm:px-6 lg:px-8">
+
+        {{-- TIMBRE (aparece só na impressão, repete em todas as páginas) --}}
+
+        <div class="apae-print-header">
+            @if ($urlCabecalho)
+                <img src="{{ $urlCabecalho }}" alt="Cabeçalho APAE Russas">
+            @endif
+        </div>
+
+        <div class="apae-print-footer">
+            @if ($urlRodape)
+                <img src="{{ $urlRodape }}" alt="Rodapé APAE Russas">
+            @endif
+        </div>
+
+        <table class="print-layout">
+
+            <thead>
+                <tr>
+                    <td class="spacer-top"></td>
+                </tr>
+            </thead>
+
+            <tfoot>
+                <tr>
+                    <td class="spacer-bottom"></td>
+                </tr>
+            </tfoot>
+
+            <tbody>
+                <tr>
+                    <td class="print-body">
+
+        <div class="apae-tipo">
+            <span>FICHA MENSAL</span>
+        </div>
+
+        <div class="sa-wrap mx-auto max-w-7xl space-y-5 px-4 sm:px-6 lg:px-8">
 
             <section class="sa-card">
                 <div class="sa-student-panel">
@@ -1172,7 +1349,13 @@
                 </div>
             </section>
 
-        </div>
+        </div> {{-- .sa-wrap --}}
+
+                    </td>
+                </tr>
+            </tbody>
+
+        </table>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>

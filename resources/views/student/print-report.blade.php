@@ -1,5 +1,48 @@
-<!DOCTYPE html>
+@php
+    /*
+    |--------------------------------------------------------------------------
+    | TIMBRE DA APAE (mesmas imagens do componente header-export)
+    |--------------------------------------------------------------------------
+    | Imagens em public/img: apae-cabecalh* e apae-rodape*
+    | Aqui a imagem é carregada pela URL (asset), porque a impressão é feita
+    | no navegador e não por PDF gerado no servidor.
+    */
 
+    $arquivosCabecalho = glob(public_path('img/apae-cabecalh*')) ?: [];
+    $arquivosRodape = glob(public_path('img/apae-rodape*')) ?: [];
+
+    $caminhoCabecalho = !empty($arquivosCabecalho) ? $arquivosCabecalho[0] : null;
+    $caminhoRodape = !empty($arquivosRodape) ? $arquivosRodape[0] : null;
+
+    $urlCabecalho = $caminhoCabecalho ? asset('img/' . basename($caminhoCabecalho)) : null;
+    $urlRodape = $caminhoRodape ? asset('img/' . basename($caminhoRodape)) : null;
+
+    // A4 retrato em pt
+    $larguraPagina = 595.28;
+    $margemLateral = 28;
+    $larguraUtil = $larguraPagina - (2 * $margemLateral);
+    $folgaBorda = 14;
+    $folgaConteudo = 8;
+
+    $dimCabecalho = $caminhoCabecalho ? @getimagesize($caminhoCabecalho) : false;
+    $dimRodape = $caminhoRodape ? @getimagesize($caminhoRodape) : false;
+
+    $alturaCabecalho = ($dimCabecalho && $dimCabecalho[0] > 0)
+        ? round($larguraUtil * $dimCabecalho[1] / $dimCabecalho[0], 2)
+        : 0;
+
+    $alturaRodape = ($dimRodape && $dimRodape[0] > 0)
+        ? round($larguraUtil * $dimRodape[1] / $dimRodape[0], 2)
+        : 0;
+
+    $espacoTopo = $folgaBorda + $alturaCabecalho + $folgaConteudo;
+    $espacoRodape = $folgaBorda + $alturaRodape + $folgaConteudo;
+
+    $fmt = function ($valor) {
+        return number_format($valor, 2, '.', '');
+    };
+@endphp
+<!DOCTYPE html>
 <html lang="pt-BR">
 
 <head>
@@ -19,7 +62,7 @@
 
         @page {
             size: A4 portrait;
-            margin: 12mm;
+            margin: 0;
         }
 
         * {
@@ -34,15 +77,91 @@
         }
 
         body {
-            font-family:
-                Arial,
-                Helvetica,
-                sans-serif;
-
+            font-family: Arial, Helvetica, sans-serif;
             color: #334E68;
             font-size: 12px;
             line-height: 1.5;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
         }
+
+        /* =====================================================
+           TIMBRE (cabeçalho e rodapé em todas as páginas)
+           ===================================================== */
+
+        .apae-doc-header {
+            position: fixed;
+            top: {{ $fmt($folgaBorda) }}pt;
+            left: {{ $fmt($margemLateral) }}pt;
+            width: {{ $fmt($larguraUtil) }}pt;
+            height: {{ $fmt($alturaCabecalho) }}pt;
+            background: #ffffff;
+            z-index: 10;
+        }
+
+        .apae-doc-footer {
+            position: fixed;
+            bottom: {{ $fmt($folgaBorda) }}pt;
+            left: {{ $fmt($margemLateral) }}pt;
+            width: {{ $fmt($larguraUtil) }}pt;
+            height: {{ $fmt($alturaRodape) }}pt;
+            background: #ffffff;
+            z-index: 10;
+        }
+
+        .apae-doc-header img,
+        .apae-doc-footer img {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /*
+         * Tabela de layout: o <thead> e o <tfoot> funcionam como
+         * espaçadores que repetem em cada página e deixam o conteúdo
+         * longe do timbre.
+         */
+
+        .print-layout {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .print-layout td {
+            padding: 0;
+        }
+
+        .spacer-top {
+            height: {{ $fmt($espacoTopo) }}pt;
+        }
+
+        .spacer-bottom {
+            height: {{ $fmt($espacoRodape) }}pt;
+        }
+
+        .print-body {
+            padding: 0 {{ $fmt($margemLateral) }}pt !important;
+            vertical-align: top;
+        }
+
+        .apae-tipo {
+            text-align: right;
+            margin: 0 0 8px 0;
+        }
+
+        .apae-tipo span {
+            display: inline-block;
+            border: 1px solid #000;
+            padding: 4px 14px;
+            font-size: 12px;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            color: #000;
+        }
+
+        /* =====================================================
+           RELATÓRIO
+           ===================================================== */
 
         .report {
             width: 100%;
@@ -62,7 +181,7 @@
             letter-spacing: .08em;
         }
 
-        h1 {
+        .report h1 {
             margin: 4px 0 2px;
             color: #102A43;
             font-size: 24px;
@@ -78,13 +197,10 @@
             grid-template-columns: 90px 1fr;
             gap: 18px;
             align-items: center;
-
             padding: 16px;
             margin-bottom: 18px;
-
             border: 1px solid #DCEBE2;
             border-radius: 12px;
-
             background: #F8FAF9;
         }
 
@@ -92,7 +208,6 @@
             width: 80px;
             height: 80px;
             object-fit: cover;
-
             border-radius: 10px;
             border: 2px solid #DCEBE2;
         }
@@ -131,17 +246,14 @@
             border: 1px solid #E1E7EC;
             border-radius: 10px;
             overflow: hidden;
-
             break-inside: avoid;
             page-break-inside: avoid;
         }
 
         .section-title {
             padding: 12px 14px;
-
             background: #EDF5F0;
             border-bottom: 1px solid #DCEBE2;
-
             color: #2F684A;
             font-size: 15px;
             font-weight: 700;
@@ -170,7 +282,7 @@
             color: #334E68;
         }
 
-                .diagnostic-record {
+        .diagnostic-record {
             break-inside: auto;
             page-break-inside: auto;
         }
@@ -181,7 +293,6 @@
             border: 1px solid #E1E7EC;
             border-radius: 8px;
             background: #FAFCFB;
-
             break-inside: avoid;
             page-break-inside: avoid;
         }
@@ -205,7 +316,6 @@
             gap: 8px;
             padding: 5px 0;
             border-bottom: 1px solid #EDF0F2;
-
             break-inside: avoid;
             page-break-inside: avoid;
         }
@@ -232,7 +342,6 @@
             border: 1px solid #E1E7EC;
             border-radius: 8px;
             background: #FAFCFB;
-
             break-inside: avoid;
             page-break-inside: avoid;
         }
@@ -242,26 +351,9 @@
             word-break: break-word;
         }
 
-        @media print {
-
-            .diagnostic-record {
-                break-inside: auto;
-                page-break-inside: auto;
-            }
-
-            .diagnostic-group,
-            .diagnostic-item,
-            .diagnostic-simple-field {
-                break-inside: avoid;
-                page-break-inside: avoid;
-            }
-
-        }
-
         .record {
             padding: 14px 0;
             border-bottom: 1px solid #E1E7EC;
-
             break-inside: avoid;
             page-break-inside: avoid;
         }
@@ -346,19 +438,60 @@
             margin-top: 24px;
             padding-top: 10px;
             border-top: 1px solid #E1E7EC;
-
             display: flex;
             justify-content: space-between;
-
             color: #66788A;
             font-size: 9px;
         }
 
-        @media print {
+        /* =====================================================
+           TELA: timbre entra no fluxo normal da página
+           ===================================================== */
+
+        @media screen {
 
             body {
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
+                max-width: 793px;
+                margin: 0 auto;
+                box-shadow: 0 0 0 1px #E1E7EC;
+            }
+
+            .apae-doc-header,
+            .apae-doc-footer {
+                position: static;
+                margin-left: auto;
+                margin-right: auto;
+            }
+
+            .apae-doc-header {
+                margin-top: {{ $fmt($folgaBorda) }}pt;
+                margin-bottom: {{ $fmt($folgaConteudo) }}pt;
+            }
+
+            .apae-doc-footer {
+                margin-top: {{ $fmt($folgaConteudo) }}pt;
+                margin-bottom: {{ $fmt($folgaBorda) }}pt;
+            }
+
+            .print-layout thead,
+            .print-layout tfoot {
+                display: none;
+            }
+
+        }
+
+        @media print {
+
+            .diagnostic-record {
+                break-inside: auto;
+                page-break-inside: auto;
+            }
+
+            .diagnostic-group,
+            .diagnostic-item,
+            .diagnostic-simple-field {
+                break-inside: avoid;
+                page-break-inside: avoid;
             }
 
         }
@@ -369,6 +502,41 @@
 
 
 <body>
+
+{{-- =========================================================
+     CABEÇALHO DO TIMBRE
+     Na impressão: fixo, repete em todas as páginas.
+     Na tela: no fluxo normal, no topo da página.
+     ========================================================= --}}
+
+<div class="apae-doc-header">
+    @if ($urlCabecalho)
+        <img src="{{ $urlCabecalho }}" alt="Cabeçalho APAE Russas">
+    @endif
+</div>
+
+
+<table class="print-layout">
+
+    <thead>
+        <tr>
+            <td class="spacer-top"></td>
+        </tr>
+    </thead>
+
+    <tfoot>
+        <tr>
+            <td class="spacer-bottom"></td>
+        </tr>
+    </tfoot>
+
+    <tbody>
+        <tr>
+            <td class="print-body">
+
+<div class="apae-tipo">
+    <span>RELATÓRIO</span>
+</div>
 
 <div class="report">
 
@@ -425,32 +593,21 @@
             <div class="student-meta">
 
                 <div>
-                    <div class="meta-label">
-                        ID
-                    </div>
-
+                    <div class="meta-label">ID</div>
                     <div class="meta-value">
                         {{ $student->id ?? 'Não informado' }}
                     </div>
                 </div>
 
-
                 <div>
-                    <div class="meta-label">
-                        SIGE
-                    </div>
-
+                    <div class="meta-label">SIGE</div>
                     <div class="meta-value">
                         {{ $student->sige ?: 'Não informado' }}
                     </div>
                 </div>
 
-
                 <div>
-                    <div class="meta-label">
-                        Nascimento
-                    </div>
-
+                    <div class="meta-label">Nascimento</div>
                     <div class="meta-value">
                         {{ $student->date_of_birth
                             ? \Carbon\Carbon::parse($student->date_of_birth)->format('d/m/Y')
@@ -459,12 +616,8 @@
                     </div>
                 </div>
 
-
                 <div>
-                    <div class="meta-label">
-                        Idade
-                    </div>
-
+                    <div class="meta-label">Idade</div>
                     <div class="meta-value">
                         {{ $studentAge }}
                     </div>
@@ -496,14 +649,12 @@
                     <div class="value">{{ $student->name }}</div>
                 </div>
 
-
                 <div class="field">
                     <div class="label">Nome social</div>
                     <div class="value">
                         {{ $student->social_name ?: 'Não informado' }}
                     </div>
                 </div>
-
 
                 <div class="field">
                     <div class="label">Data de nascimento</div>
@@ -515,7 +666,6 @@
                     </div>
                 </div>
 
-
                 <div class="field">
                     <div class="label">Idade</div>
                     <div class="value">
@@ -523,14 +673,12 @@
                     </div>
                 </div>
 
-
                 <div class="field">
                     <div class="label">CPF</div>
                     <div class="value">
                         {{ $student->cpf ?: 'Não informado' }}
                     </div>
                 </div>
-
 
                 <div class="field">
                     <div class="label">Nome da mãe</div>
@@ -567,14 +715,12 @@
                     </div>
                 </div>
 
-
                 <div class="field">
                     <div class="label">Diagnóstico</div>
                     <div class="value">
                         {{ $student->diagnostic ?: 'Não informado' }}
                     </div>
                 </div>
-
 
                 <div class="field">
                     <div class="label">Serviço</div>
@@ -583,14 +729,12 @@
                     </div>
                 </div>
 
-
                 <div class="field">
                     <div class="label">Turno APAE</div>
                     <div class="value">
                         {{ $student->turn_apae ?: 'Não informado' }}
                     </div>
                 </div>
-
 
                 <div class="field field-full">
                     <div class="label">Escola</div>
@@ -641,143 +785,66 @@
                     <div class="record-grid">
 
                         <div class="field">
-                            <div class="label">
-                                Professor / responsável
-                            </div>
-
+                            <div class="label">Professor / responsável</div>
                             <div class="value">
                                 {{ $attendance->professor->name ?? 'Não informado' }}
                             </div>
                         </div>
 
-
                         <div class="field">
-                            <div class="label">
-                                Eixo educacional
-                            </div>
-
+                            <div class="label">Eixo educacional</div>
                             <div class="value">
                                 {{ $attendance->educational_axis ?: 'Não informado' }}
                             </div>
                         </div>
 
-
                         @if (!empty($attendance->skills))
-
                             <div class="field field-full">
-
-                                <div class="label">
-                                    Habilidades
-                                </div>
-
-                                <div class="text">
-                                    {{ $attendance->skills }}
-                                </div>
-
+                                <div class="label">Habilidades</div>
+                                <div class="text">{{ $attendance->skills }}</div>
                             </div>
-
                         @endif
-
 
                         @if (!empty($attendance->skills_evolution))
-
                             <div class="field field-full">
-
-                                <div class="label">
-                                    Evolução das habilidades
-                                </div>
-
-                                <div class="text">
-                                    {{ $attendance->skills_evolution }}
-                                </div>
-
+                                <div class="label">Evolução das habilidades</div>
+                                <div class="text">{{ $attendance->skills_evolution }}</div>
                             </div>
-
                         @endif
-
 
                         @if (!empty($attendance->advances))
-
                             <div class="field">
-
-                                <div class="label">
-                                    Avanços
-                                </div>
-
-                                <div class="text">
-                                    {{ $attendance->advances }}
-                                </div>
-
+                                <div class="label">Avanços</div>
+                                <div class="text">{{ $attendance->advances }}</div>
                             </div>
-
                         @endif
-
 
                         @if (!empty($attendance->difficulties))
-
                             <div class="field">
-
-                                <div class="label">
-                                    Dificuldades
-                                </div>
-
-                                <div class="text">
-                                    {{ $attendance->difficulties }}
-                                </div>
-
+                                <div class="label">Dificuldades</div>
+                                <div class="text">{{ $attendance->difficulties }}</div>
                             </div>
-
                         @endif
-
 
                         @if (!is_null($attendance->advances_level))
-
                             <div class="field">
-
-                                <div class="label">
-                                    Nível dos avanços
-                                </div>
-
-                                <div class="value">
-                                    {{ $attendance->advances_level }}
-                                </div>
-
+                                <div class="label">Nível dos avanços</div>
+                                <div class="value">{{ $attendance->advances_level }}</div>
                             </div>
-
                         @endif
-
 
                         @if (!is_null($attendance->difficulties_level))
-
                             <div class="field">
-
-                                <div class="label">
-                                    Nível das dificuldades
-                                </div>
-
-                                <div class="value">
-                                    {{ $attendance->difficulties_level }}
-                                </div>
-
+                                <div class="label">Nível das dificuldades</div>
+                                <div class="value">{{ $attendance->difficulties_level }}</div>
                             </div>
-
                         @endif
 
-
                         @if (!empty($attendance->activity_description))
-
                             <div class="field field-full">
-
-                                <div class="label">
-                                    Atividade
-                                </div>
-
-                                <div class="text">
-                                    {{ $attendance->activity_description }}
-                                </div>
-
+                                <div class="label">Atividade</div>
+                                <div class="text">{{ $attendance->activity_description }}</div>
                             </div>
-
                         @endif
 
                     </div>
@@ -812,41 +879,18 @@
             <div class="frequency-summary">
 
                 <div class="frequency-box">
-
-                    <div class="label">
-                        Presenças
-                    </div>
-
-                    <div class="frequency-number">
-                        {{ $frequencyPresent }}
-                    </div>
-
+                    <div class="label">Presenças</div>
+                    <div class="frequency-number">{{ $frequencyPresent }}</div>
                 </div>
 
-
                 <div class="frequency-box">
-
-                    <div class="label">
-                        Faltas
-                    </div>
-
-                    <div class="frequency-number">
-                        {{ $frequencyAbsent }}
-                    </div>
-
+                    <div class="label">Faltas</div>
+                    <div class="frequency-number">{{ $frequencyAbsent }}</div>
                 </div>
 
-
                 <div class="frequency-box">
-
-                    <div class="label">
-                        Sem registro
-                    </div>
-
-                    <div class="frequency-number">
-                        {{ $frequencyNotRegistered }}
-                    </div>
-
+                    <div class="label">Sem registro</div>
+                    <div class="frequency-number">{{ $frequencyNotRegistered }}</div>
                 </div>
 
             </div>
@@ -871,8 +915,7 @@
                                     $day
                                 );
 
-                                $dayValue =
-                                    $studentFrequency->{$day};
+                                $dayValue = $studentFrequency->{$day};
 
                                 if ($dayValue === true) {
                                     $status = '✓ Presente';
@@ -884,15 +927,12 @@
                             @endphp
 
                             <div class="field">
-
                                 <div class="label">
                                     {{ $currentDate->format('d/m/Y') }}
                                 </div>
-
                                 <div class="value">
                                     {{ $status }}
                                 </div>
-
                             </div>
 
                         @endfor
@@ -914,7 +954,7 @@
     </section>
 
 
-       {{-- =========================================================
+    {{-- =========================================================
          5. SONDAGENS
          ========================================================= --}}
 
@@ -927,13 +967,6 @@
         <div class="section-content">
 
             @php
-                /*
-                |--------------------------------------------------------------------------
-                | Funções auxiliares para apresentar os dados da sondagem
-                | de forma legível no relatório.
-                |--------------------------------------------------------------------------
-                */
-
                 $diagnosticLabels = [
                     'age' => 'Idade',
                     'series' => 'Série',
@@ -1001,11 +1034,7 @@
                     }
 
                     return ucfirst(
-                        str_replace(
-                            '_',
-                            ' ',
-                            (string) $key
-                        )
+                        str_replace('_', ' ', (string) $key)
                     );
                 };
 
@@ -1089,12 +1118,10 @@
                         </div>
 
                         <div class="record-date">
-
                             {{ $assessment->date
                                 ? \Carbon\Carbon::parse($assessment->date)->format('d/m/Y')
                                 : 'Data não informada'
                             }}
-
                         </div>
 
                     </div>
@@ -1126,10 +1153,7 @@
                                     $isJson = false;
 
                                     if (is_string($value)) {
-                                        $decoded = json_decode(
-                                            $value,
-                                            true
-                                        );
+                                        $decoded = json_decode($value, true);
 
                                         if (
                                             json_last_error() === JSON_ERROR_NONE
@@ -1153,9 +1177,7 @@
                                         </div>
 
                                         <div class="diagnostic-json">
-
                                             {!! $renderDiagnosticData($decodedValue) !!}
-
                                         </div>
 
                                     </div>
@@ -1196,6 +1218,7 @@
 
     </section>
 
+
     {{-- =========================================================
          6. EVOLUÇÃO
          ========================================================= --}}
@@ -1213,54 +1236,23 @@
                 <div class="indicator-grid">
 
                     <div class="indicator">
-
-                        <div class="label">
-                            Atendimentos analisados
-                        </div>
-
-                        <div class="indicator-number">
-                            {{ $evolutionTotal }}
-                        </div>
-
+                        <div class="label">Atendimentos analisados</div>
+                        <div class="indicator-number">{{ $evolutionTotal }}</div>
                     </div>
 
-
                     <div class="indicator">
-
-                        <div class="label">
-                            Registros com avanços
-                        </div>
-
-                        <div class="indicator-number">
-                            {{ $evolutionWithAdvances }}
-                        </div>
-
+                        <div class="label">Registros com avanços</div>
+                        <div class="indicator-number">{{ $evolutionWithAdvances }}</div>
                     </div>
 
-
                     <div class="indicator">
-
-                        <div class="label">
-                            Evolução de habilidades
-                        </div>
-
-                        <div class="indicator-number">
-                            {{ $evolutionWithSkills }}
-                        </div>
-
+                        <div class="label">Evolução de habilidades</div>
+                        <div class="indicator-number">{{ $evolutionWithSkills }}</div>
                     </div>
 
-
                     <div class="indicator">
-
-                        <div class="label">
-                            Dificuldades registradas
-                        </div>
-
-                        <div class="indicator-number">
-                            {{ $evolutionWithDifficulties }}
-                        </div>
-
+                        <div class="label">Dificuldades registradas</div>
+                        <div class="indicator-number">{{ $evolutionWithDifficulties }}</div>
                     </div>
 
                 </div>
@@ -1271,80 +1263,33 @@
                     <div class="grid">
 
                         <div class="field">
-
-                            <div class="label">
-                                Primeiro nível de avanços
-                            </div>
-
-                            <div class="value">
-                                {{ $firstAdvancesLevel ?: 'Não informado' }}
-                            </div>
-
+                            <div class="label">Primeiro nível de avanços</div>
+                            <div class="value">{{ $firstAdvancesLevel ?: 'Não informado' }}</div>
                         </div>
 
-
                         <div class="field">
-
-                            <div class="label">
-                                Nível atual de avanços
-                            </div>
-
-                            <div class="value">
-                                {{ $latestAdvancesLevel ?: 'Não informado' }}
-                            </div>
-
+                            <div class="label">Nível atual de avanços</div>
+                            <div class="value">{{ $latestAdvancesLevel ?: 'Não informado' }}</div>
                         </div>
 
-
                         <div class="field">
-
-                            <div class="label">
-                                Primeiro nível de dificuldades
-                            </div>
-
-                            <div class="value">
-                                {{ $firstDifficultiesLevel ?: 'Não informado' }}
-                            </div>
-
+                            <div class="label">Primeiro nível de dificuldades</div>
+                            <div class="value">{{ $firstDifficultiesLevel ?: 'Não informado' }}</div>
                         </div>
 
-
                         <div class="field">
-
-                            <div class="label">
-                                Nível atual de dificuldades
-                            </div>
-
-                            <div class="value">
-                                {{ $latestDifficultiesLevel ?: 'Não informado' }}
-                            </div>
-
+                            <div class="label">Nível atual de dificuldades</div>
+                            <div class="value">{{ $latestDifficultiesLevel ?: 'Não informado' }}</div>
                         </div>
 
-
                         <div class="field">
-
-                            <div class="label">
-                                Atividades realizadas
-                            </div>
-
-                            <div class="value">
-                                {{ $evolutionActivitiesPerformed }}
-                            </div>
-
+                            <div class="label">Atividades realizadas</div>
+                            <div class="value">{{ $evolutionActivitiesPerformed }}</div>
                         </div>
 
-
                         <div class="field">
-
-                            <div class="label">
-                                Atividades não realizadas
-                            </div>
-
-                            <div class="value">
-                                {{ $evolutionActivitiesNotPerformed }}
-                            </div>
-
+                            <div class="label">Atividades não realizadas</div>
+                            <div class="value">{{ $evolutionActivitiesNotPerformed }}</div>
                         </div>
 
                     </div>
@@ -1363,15 +1308,8 @@
                         @foreach ($evolutionAxes as $axis => $total)
 
                             <div class="field" style="margin-bottom: 6px;">
-
-                                <span class="value">
-                                    {{ $axis }}
-                                </span>
-
-                                <span>
-                                    — {{ $total }} registro(s)
-                                </span>
-
+                                <span class="value">{{ $axis }}</span>
+                                <span>— {{ $total }} registro(s)</span>
                             </div>
 
                         @endforeach
@@ -1386,7 +1324,6 @@
                     <div class="label" style="margin-bottom: 8px;">
                         Histórico de evolução
                     </div>
-
 
                     @foreach ($evolutionAttendances as $attendance)
 
@@ -1407,55 +1344,25 @@
 
                             </div>
 
-
                             @if (!empty($attendance->advances))
-
                                 <div class="field field-full">
-
-                                    <div class="label">
-                                        Avanços
-                                    </div>
-
-                                    <div class="text">
-                                        {{ $attendance->advances }}
-                                    </div>
-
+                                    <div class="label">Avanços</div>
+                                    <div class="text">{{ $attendance->advances }}</div>
                                 </div>
-
                             @endif
-
 
                             @if (!empty($attendance->skills_evolution))
-
                                 <div class="field field-full">
-
-                                    <div class="label">
-                                        Evolução das habilidades
-                                    </div>
-
-                                    <div class="text">
-                                        {{ $attendance->skills_evolution }}
-                                    </div>
-
+                                    <div class="label">Evolução das habilidades</div>
+                                    <div class="text">{{ $attendance->skills_evolution }}</div>
                                 </div>
-
                             @endif
 
-
                             @if (!empty($attendance->difficulties))
-
                                 <div class="field field-full">
-
-                                    <div class="label">
-                                        Dificuldades
-                                    </div>
-
-                                    <div class="text">
-                                        {{ $attendance->difficulties }}
-                                    </div>
-
+                                    <div class="label">Dificuldades</div>
+                                    <div class="text">{{ $attendance->difficulties }}</div>
                                 </div>
-
                             @endif
 
                         </div>
@@ -1478,7 +1385,7 @@
 
 
     {{-- =========================================================
-         7. EVOLUÇÕES PEDAGÓGICAS
+         7. REGISTROS PEDAGÓGICOS
          ========================================================= --}}
 
     <section class="section">
@@ -1496,18 +1403,14 @@
                     <div class="record-header">
 
                         <div class="record-title">
-
                             {{ $pedagogical->professor->name ?? 'Professor não informado' }}
-
                         </div>
 
                         <div class="record-date">
-
                             {{ $pedagogical->date_pedagogical
                                 ? \Carbon\Carbon::parse($pedagogical->date_pedagogical)->format('d/m/Y')
                                 : 'Data não informada'
                             }}
-
                         </div>
 
                     </div>
@@ -1520,12 +1423,7 @@
                             @if (
                                 !in_array(
                                     $field,
-                                    [
-                                        'id',
-                                        'student_id',
-                                        'created_at',
-                                        'updated_at'
-                                    ]
+                                    ['id', 'student_id', 'created_at', 'updated_at']
                                 )
                                 && !is_null($value)
                                 && $value !== ''
@@ -1576,6 +1474,25 @@
 
     </div>
 
+</div> {{-- .report --}}
+
+            </td>
+        </tr>
+    </tbody>
+
+</table>
+
+
+{{-- =========================================================
+     RODAPÉ DO TIMBRE
+     Na impressão: fixo no fim de cada página.
+     Na tela: no fluxo normal, depois do conteúdo.
+     ========================================================= --}}
+
+<div class="apae-doc-footer">
+    @if ($urlRodape)
+        <img src="{{ $urlRodape }}" alt="Rodapé APAE Russas">
+    @endif
 </div>
 
 

@@ -1,3 +1,71 @@
+@php
+    /*
+     * TIMBRE POR IMAGENS (somente PDF da ata)
+     * Quando a view envia o atributo "ata", usa as imagens de public/img
+     * (cabeçalho e rodapé da APAE) em TODAS as páginas.
+     * Os demais PDFs continuam com o cabeçalho antigo, sem alteração.
+     */
+    $usaTimbreImagens = isset($ata) || isset($timbreImagens);
+
+    if ($usaTimbreImagens) {
+        $arquivosCabecalho = glob(public_path('img/apae-cabecalh*')) ?: [];
+        $arquivosRodape = glob(public_path('img/apae-rodape*')) ?: [];
+
+        $caminhoCabecalho = !empty($arquivosCabecalho) ? $arquivosCabecalho[0] : null;
+        $caminhoRodape = !empty($arquivosRodape) ? $arquivosRodape[0] : null;
+
+        // Paisagem: atributo "landscape" ou "withFooterLandscape" enviado pela view
+        $paisagem = isset($landscape) || isset($withFooterLandscape);
+
+        // Medidas em pt (A4 retrato = 595.28 x 841.89; paisagem = 841.89 x 595.28)
+        $larguraPagina = $paisagem ? 841.89 : 595.28;
+        $margemLateral = 28;
+        $larguraUtil = $larguraPagina - (2 * $margemLateral);
+        $folgaBorda = $paisagem ? 10 : 14;
+        $folgaConteudo = $paisagem ? 6 : 8;
+
+        $dimCabecalho = $caminhoCabecalho ? @getimagesize($caminhoCabecalho) : false;
+        $dimRodape = $caminhoRodape ? @getimagesize($caminhoRodape) : false;
+
+        // Altura proporcional à largura útil (sem distorcer)
+        $alturaCabecalho = ($dimCabecalho && $dimCabecalho[0] > 0)
+            ? round($larguraUtil * $dimCabecalho[1] / $dimCabecalho[0], 2)
+            : 0;
+
+        $alturaRodape = ($dimRodape && $dimRodape[0] > 0)
+            ? round($larguraUtil * $dimRodape[1] / $dimRodape[0], 2)
+            : 0;
+
+        $larguraCabecalho = $larguraUtil;
+        $larguraRodape = $larguraUtil;
+
+        // Em paisagem a altura da página é pequena: limita a altura das imagens
+        // (a largura diminui na mesma proporção, sem distorcer).
+        $alturaMaxCabecalho = 72;
+        $alturaMaxRodape = 28;
+
+        // true  = imagens ocupam toda a largura útil (ficam mais altas em paisagem)
+        // false = imagens limitadas em altura (ficam menores e centralizadas)
+        $larguraTotalPaisagem = true;
+
+        if ($paisagem && !$larguraTotalPaisagem && $alturaCabecalho > $alturaMaxCabecalho) {
+            $larguraCabecalho = round($larguraUtil * $alturaMaxCabecalho / $alturaCabecalho, 2);
+            $alturaCabecalho = $alturaMaxCabecalho;
+        }
+
+        if ($paisagem && !$larguraTotalPaisagem && $alturaRodape > $alturaMaxRodape) {
+            $larguraRodape = round($larguraUtil * $alturaMaxRodape / $alturaRodape, 2);
+            $alturaRodape = $alturaMaxRodape;
+        }
+
+        $margemSuperior = $folgaBorda + $alturaCabecalho + $folgaConteudo;
+        $margemInferior = $folgaBorda + $alturaRodape + $folgaConteudo;
+
+        $fmt = function ($valor) {
+            return number_format($valor, 2, '.', '');
+        };
+    }
+@endphp
 <!DOCTYPE html>
 <html lang="pt-BR">
 
@@ -14,6 +82,109 @@
 </head>
 
 <body>
+
+@if ($usaTimbreImagens)
+
+    <style>
+        @page {
+            {!! $paisagem ? 'size: A4 landscape;' : '' !!}
+            margin: {{ $fmt($margemSuperior) }}pt {{ $margemLateral }}pt {{ $fmt($margemInferior) }}pt {{ $margemLateral }}pt;
+        }
+
+        body {
+            margin-top: 0 !important;
+            padding-top: 0 !important;
+        }
+
+        .apae-doc-header {
+            position: fixed;
+            top: -{{ $fmt($alturaCabecalho + $folgaConteudo) }}pt;
+            left: 0;
+            right: 0;
+            width: {{ $fmt($larguraUtil) }}pt;
+            height: {{ $fmt($alturaCabecalho) }}pt;
+        }
+
+        .apae-doc-footer {
+            position: fixed;
+            bottom: -{{ $fmt($alturaRodape + $folgaConteudo) }}pt;
+            left: 0;
+            right: 0;
+            width: {{ $fmt($larguraUtil) }}pt;
+            height: {{ $fmt($alturaRodape) }}pt;
+        }
+
+        .apae-doc-header img {
+            display: block;
+            margin: 0 0 0 {{ $fmt(($larguraUtil - $larguraCabecalho) / 2) }}pt;
+            width: {{ $fmt($larguraCabecalho) }}pt;
+            height: {{ $fmt($alturaCabecalho) }}pt;
+        }
+
+        .apae-doc-footer img {
+            display: block;
+            margin: 0 0 0 {{ $fmt(($larguraUtil - $larguraRodape) / 2) }}pt;
+            width: {{ $fmt($larguraRodape) }}pt;
+            height: {{ $fmt($alturaRodape) }}pt;
+        }
+
+        .apae-tipo-ata {
+            text-align: right;
+            margin: 0 0 8px 0;
+        }
+
+        .apae-tipo-fixo {
+            position: fixed;
+            top: -{{ $fmt($alturaCabecalho + $folgaConteudo) }}pt;
+            right: 0;
+            margin: 0;
+        }
+
+        .apae-tipo-ata span {
+            display: inline-block;
+            border: 1px solid #000;
+            padding: 4px 14px;
+            font-size: 12px;
+            font-family: Arial, sans-serif;
+            text-align: center;
+        }
+    </style>
+
+    <div class="apae-doc-header">
+        @if ($caminhoCabecalho)
+            <img src="{{ $caminhoCabecalho }}" alt="Cabeçalho APAE Russas">
+        @endif
+    </div>
+
+    <div class="apae-doc-footer">
+        @if ($caminhoRodape)
+            <img src="{{ $caminhoRodape }}" alt="Rodapé APAE Russas">
+        @endif
+    </div>
+
+    @php
+        $rotuloTipo = '';
+
+        if (isset($ata)) {
+            $rotuloTipo = $data->type_ata ?? '';
+        } elseif ((isset($headerNew) || isset($headerOld)) && !isset($caeeHeader)) {
+            if (isset($donation)) {
+                $rotuloTipo = 'CONTRIBUIÇÃO';
+            } elseif (isset($scfv)) {
+                $rotuloTipo = 'SCFV';
+            } else {
+                $rotuloTipo = 'RELATÓRIO';
+            }
+        }
+    @endphp
+
+    @if (!empty($rotuloTipo))
+        <div class="apae-tipo-ata {{ $paisagem ? 'apae-tipo-fixo' : '' }}">
+            <span>{{ $rotuloTipo }}</span>
+        </div>
+    @endif
+
+@else
 
 <header>
     <style>
@@ -225,6 +396,8 @@
         </table>
     </footer>
     @endif
+
+@endif
 
     {{$slot}}
 

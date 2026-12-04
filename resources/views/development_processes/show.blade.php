@@ -283,9 +283,66 @@
         ?? 'Não informado';
 
     $shift = $responses['turno'] ?? 'Não informado';
+
+    /*
+     * Imagens de cabeçalho e rodapé (public/img) usadas somente na impressão.
+     */
+    $headerFiles = glob(public_path('img/apae-cabecalh*')) ?: [];
+    $footerFiles = glob(public_path('img/apae-rodape*')) ?: [];
+
+    $headerImage = !empty($headerFiles)
+        ? asset('img/' . basename($headerFiles[0]))
+        : null;
+
+    $footerImage = !empty($footerFiles)
+        ? asset('img/' . basename($footerFiles[0]))
+        : null;
+
+    $tagCabecalho = $headerImage
+        ? '<img class="print-img" src="' . e($headerImage) . '" alt="Cabeçalho APAE Russas" loading="eager">'
+        : '';
+
+    $tagRodape = $footerImage
+        ? '<img class="print-img" src="' . e($footerImage) . '" alt="Rodapé APAE Russas" loading="eager">'
+        : '';
+
+    $tagEspacoCabecalho = $headerImage
+        ? '<img class="print-spacer-img" src="' . e($headerImage) . '" alt="" aria-hidden="true" loading="eager">'
+        : '';
+
+    $tagEspacoRodape = $footerImage
+        ? '<img class="print-spacer-img" src="' . e($footerImage) . '" alt="" aria-hidden="true" loading="eager">'
+        : '';
 @endphp
 
 <x-app-layout>
+
+    <div id="print-root">
+
+        {{-- Cabeçalho e rodapé: fixos, aparecem somente na impressão e se repetem em todas as páginas --}}
+        <div class="print-header">{!! $tagCabecalho !!}</div>
+
+        <div class="print-footer">{!! $tagRodape !!}</div>
+
+        {{-- Estrutura de impressão: thead/tfoot reservam, em TODAS as páginas, o espaço exato das imagens.
+             Na tela, essa tabela é transparente e não altera a aparência. --}}
+        <table class="print-layout">
+            <thead>
+                <tr>
+                    <td class="print-spacer-top">{!! $tagEspacoCabecalho !!}</td>
+                </tr>
+            </thead>
+
+            <tfoot>
+                <tr>
+                    <td class="print-spacer-bottom">{!! $tagEspacoRodape !!}</td>
+                </tr>
+            </tfoot>
+
+            <tbody>
+                <tr>
+                    <td>
+
     <div class="dp-show mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div class="dp-actions mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -401,6 +458,13 @@
                 </div>
             </section>
         </main>
+    </div>
+
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
     </div>
 
     <style>
@@ -607,6 +671,27 @@
             background: #f1f5ef;
         }
 
+        /* Elementos exclusivos de impressão: invisíveis na tela */
+        .print-header,
+        .print-footer {
+            display: none;
+        }
+
+        /* A tabela de impressão é "transparente" na tela */
+        .print-layout,
+        .print-layout > tbody,
+        .print-layout > tbody > tr,
+        .print-layout > tbody > tr > td {
+            display: block;
+            width: 100%;
+            padding: 0;
+            border: 0;
+        }
+
+        .print-layout > thead,
+        .print-layout > tfoot {
+            display: none;
+        }
 
         @media (max-width: 640px) {
             .dp-card {
@@ -623,34 +708,159 @@
             }
         }
 
+        /* =========================================================
+           IMPRESSÃO (A4)
+
+           1) @page com margem pequena e simétrica (dentro da área imprimível).
+           2) Cabeçalho/rodapé: position: fixed com top: 0 / bottom: 0,
+              repetidos pelo navegador em TODAS as páginas.
+           3) thead/tfoot repetidos reservam o espaço exato das imagens
+              (cópia invisível da própria imagem).
+           4) O JS (beforeprint/afterprint) retira o menu e a barra do topo
+              do fluxo apenas durante a impressão.
+           ========================================================= */
         @media print {
             @page {
                 size: A4 portrait;
-                margin: 12mm;
+                margin: 8mm 12mm;
             }
 
             body,
             html {
+                margin: 0 !important;
+                padding: 0 !important;
                 background: #fff !important;
                 color: #000 !important;
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
             }
 
-            body * {
-                visibility: hidden;
+            /* Itens do layout fora do documento (menu lateral, barra do topo, etc.) */
+            .print-hide {
+                display: none !important;
             }
 
-            #development-process-document,
-            #development-process-document * {
-                visibility: visible;
+            /* Ancestrais do conteúdo: neutraliza o que quebra "fixed" e a paginação */
+            .print-ancestor {
+                display: block !important;
+                position: static !important;
+                width: auto !important;
+                max-width: none !important;
+                height: auto !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 0 !important;
+                overflow: visible !important;
+                transform: none !important;
+                filter: none !important;
+                contain: none !important;
+                box-shadow: none !important;
+                background: #fff !important;
+            }
+
+            #print-root {
+                display: block !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            /* Cabeçalho e rodapé fixos, repetidos em todas as páginas */
+            .print-header,
+            .print-footer {
+                display: block !important;
+                position: fixed !important;
+                left: 0 !important;
+                right: 0 !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #fff !important;
+                z-index: 1000 !important;
+            }
+
+            .print-header {
+                top: 0 !important;
+            }
+
+            .print-footer {
+                bottom: 0 !important;
+            }
+
+            .print-header img,
+            .print-footer img {
+                display: block !important;
+                width: 100% !important;
+                height: auto !important;
+                max-width: 100% !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            /* Tabela de impressão: thead/tfoot repetem em cada página */
+            .print-layout {
+                display: table !important;
+                width: 100% !important;
+                border-collapse: collapse !important;
+                border-spacing: 0 !important;
+                table-layout: fixed !important;
+            }
+
+            .print-layout > thead {
+                display: table-header-group !important;
+            }
+
+            .print-layout > tfoot {
+                display: table-footer-group !important;
+            }
+
+            .print-layout > tbody {
+                display: table-row-group !important;
+            }
+
+            .print-layout > thead > tr,
+            .print-layout > tfoot > tr,
+            .print-layout > tbody > tr {
+                display: table-row !important;
+            }
+
+            .print-layout > thead > tr > td,
+            .print-layout > tfoot > tr > td,
+            .print-layout > tbody > tr > td {
+                display: table-cell !important;
+                width: auto !important;
+                padding: 0 !important;
+                border: 0 !important;
+                vertical-align: top !important;
+            }
+
+            .print-layout > thead > tr > td {
+                padding-bottom: 4mm !important;
+            }
+
+            .print-layout > tfoot > tr > td {
+                padding-top: 4mm !important;
+            }
+
+            /* Cópia invisível da imagem: só reserva a altura exata */
+            .print-spacer-img {
+                display: block !important;
+                width: 100% !important;
+                height: auto !important;
+                visibility: hidden !important;
+            }
+
+            /* Conteúdo do documento */
+            .dp-show {
+                max-width: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
             }
 
             #development-process-document {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 100%;
+                position: static !important;
+                width: 100% !important;
                 color: #000 !important;
             }
 
@@ -663,7 +873,30 @@
                 display: none !important;
             }
 
-                        .dp-card {
+            .dp-table-wrap {
+                overflow: visible !important;
+            }
+
+            .dp-identification {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .dp-table tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .dp-table thead {
+                display: table-header-group;
+            }
+
+            .dp-section-title {
+                break-after: avoid;
+                page-break-after: avoid;
+            }
+
+            .dp-card {
                 margin-bottom: 12px;
                 padding: 12px;
                 border: 1px solid #aaa !important;
@@ -746,4 +979,60 @@
             }
         }
     </style>
+
+    <script>
+        /*
+         * Prepara a página para impressão: remove do fluxo tudo que não faz parte
+         * do documento (menu lateral, barra do topo etc.) e neutraliza estilos dos
+         * ancestrais que quebram "position: fixed" e a paginação.
+         * Tudo é revertido após a impressão, então a tela não é alterada.
+         */
+        function prepararImpressaoDocumento() {
+            var raiz = document.getElementById('print-root');
+
+            if (!raiz || document.documentElement.classList.contains('imprimindo-documento')) {
+                return;
+            }
+
+            document.documentElement.classList.add('imprimindo-documento');
+
+            var ignorar = ['SCRIPT', 'STYLE', 'LINK', 'TEMPLATE', 'NOSCRIPT'];
+            var no = raiz;
+
+            while (no && no !== document.documentElement) {
+                var pai = no.parentElement;
+
+                if (!pai) {
+                    break;
+                }
+
+                pai.classList.add('print-ancestor');
+
+                Array.prototype.forEach.call(pai.children, function (filho) {
+                    if (filho === no || ignorar.indexOf(filho.tagName) !== -1) {
+                        return;
+                    }
+
+                    filho.classList.add('print-hide');
+                });
+
+                no = pai;
+            }
+        }
+
+        function restaurarImpressaoDocumento() {
+            document.querySelectorAll('.print-ancestor').forEach(function (el) {
+                el.classList.remove('print-ancestor');
+            });
+
+            document.querySelectorAll('.print-hide').forEach(function (el) {
+                el.classList.remove('print-hide');
+            });
+
+            document.documentElement.classList.remove('imprimindo-documento');
+        }
+
+        window.addEventListener('beforeprint', prepararImpressaoDocumento);
+        window.addEventListener('afterprint', restaurarImpressaoDocumento);
+    </script>
 </x-app-layout>

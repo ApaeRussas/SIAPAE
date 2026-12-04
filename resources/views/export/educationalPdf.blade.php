@@ -1,7 +1,8 @@
 <x-header-export
     title="Relatório Individual CAEE"
     headerOld
-    caeeHeader>
+    caeeHeader
+    timbreImagens>
     <main>
         <div class="center-text font-sitka" style="font-size: 24px; margin-bottom: 20px">
             <i>
