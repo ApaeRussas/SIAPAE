@@ -1,3 +1,4 @@
+
 @php
     $process = $process ?? $development_process ?? null;
 
@@ -121,7 +122,11 @@
                 'SABE DIFERENCIAR ANIMAIS OVÍPAROS DOS MAMÍFEROS',
                 'IDENTIFICA OS COMPONENTES QUÍMICOS NA SOLUÇÃO ÁGUA E SABÃO?',
                 'RECONHECE OS PERSONAGENS DA HISTÓRIA DE JESUS',
-                'LEIS DE TRÂNSITO: CONHECE AS SINALIZAÇÕES VERTICAIS EM PLACAS; CONHECE AS SINALIZAÇÕES HORIZONTAIS EM PLACAS; RECONHECE O SEMÁFORO DE PEDESTRE; IDENTIFICA AS CORES E FUNÇÕES DO SEMÁFORO',
+                'LEIS DE TRÂNSITO',
+                'CONHECE AS SINALIZAÇÕES VERTICAIS EM PLACAS',
+                'CONHECE AS SINALIZAÇÕES HORIZONTAIS EM PLACAS',
+                'RECONHECE O SEMÁFORO DE PEDESTRE',
+                'IDENTIFICA AS CORES E FUNÇÕES DO SEMÁFORO',
             ],
         ],
         [
@@ -234,7 +239,7 @@
         ],
     ];
 
-        $normalizedResponses = [];
+    $normalizedResponses = [];
 
     foreach ($responses as $key => $value) {
         $normalizedResponses[mb_strtolower(trim((string) $key))] = $value;
@@ -284,9 +289,6 @@
 
     $shift = $responses['turno'] ?? 'Não informado';
 
-    /*
-     * Imagens de cabeçalho e rodapé (public/img) usadas somente na impressão.
-     */
     $headerFiles = glob(public_path('img/apae-cabecalh*')) ?: [];
     $footerFiles = glob(public_path('img/apae-rodape*')) ?: [];
 
@@ -319,13 +321,10 @@
 
     <div id="print-root">
 
-        {{-- Cabeçalho e rodapé: fixos, aparecem somente na impressão e se repetem em todas as páginas --}}
         <div class="print-header">{!! $tagCabecalho !!}</div>
 
         <div class="print-footer">{!! $tagRodape !!}</div>
 
-        {{-- Estrutura de impressão: thead/tfoot reservam, em TODAS as páginas, o espaço exato das imagens.
-             Na tela, essa tabela é transparente e não altera a aparência. --}}
         <table class="print-layout">
             <thead>
                 <tr>
@@ -346,13 +345,13 @@
     <div class="dp-show mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div class="dp-actions mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <p class="text-sm font-semibold uppercase tracking-wide text-green-800 ">
+                <p class="text-sm font-semibold uppercase tracking-wide text-green-800">
                     Atendimento · CAEE
                 </p>
-                <h1 class="mt-1 text-2xl font-bold text-gray-900 ">
+                <h1 class="mt-1 text-2xl font-bold text-gray-900">
                     Registro de Processo de Desenvolvimento Individual CAEE
                 </h1>
-                <p class="mt-2 text-sm text-gray-600 ">
+                <p class="mt-2 text-sm text-gray-600">
                     Consulte o documento digital com os tópicos, perguntas e respostas registrados.
                 </p>
             </div>
@@ -402,7 +401,7 @@
                 </div>
             </section>
 
-                @foreach ($sections as $sectionIndex => $section)
+            @foreach ($sections as $sectionIndex => $section)
                 <section class="dp-card dp-topic">
                     <h2 class="dp-section-title">{{ $section['title'] }}</h2>
 
@@ -418,23 +417,33 @@
                             <tbody>
                                 @foreach ($section['items'] as $itemIndex => $item)
                                     @php
-                                        $answer = $getResponse($sectionIndex, $itemIndex, $item);
+                                        $isSubheading = preg_match('/^(5\.[1-4]-|LEIS DE TRÂNSITO$)/u', trim($item)) === 1;
+
+                                        $answer = $isSubheading
+                                            ? null
+                                            : $getResponse($sectionIndex, $itemIndex, $item);
 
                                         if (is_array($answer)) {
                                             $answer = implode(', ', $answer);
                                         }
                                     @endphp
 
-                                    <tr>
-                                        <td class="dp-question">{{ $item }}</td>
-                                        <td class="dp-answer">
-                                            @if (filled($answer))
-                                                {{ $answer }}
-                                            @else
-                                                <span class="dp-empty">Não informado</span>
-                                            @endif
-                                        </td>
-                                    </tr>
+                                    @if ($isSubheading)
+                                        <tr>
+                                            <td class="dp-subheading" colspan="2">{{ $item }}</td>
+                                        </tr>
+                                    @else
+                                        <tr>
+                                            <td class="dp-question">{{ $item }}</td>
+                                            <td class="dp-answer">
+                                                @if (filled($answer))
+                                                    {{ $answer }}
+                                                @else
+                                                    <span class="dp-empty">Não informado</span>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @endif
                                 @endforeach
                             </tbody>
                         </table>
@@ -446,8 +455,8 @@
                 <div class="dp-signature-grid">
                     <div class="dp-signature">
                         <div class="dp-signature-line"></div>
-                        <strong>COORDENAÇÃO</strong>
-                        <span>Assinatura da coordenação</span>
+                        <strong>COORDENAÇÃO PEDAGÓGICA</strong>
+                        <span>Sâmia Maria Gonçalves Viana da Silva</span>
                     </div>
 
                     <div class="dp-signature">
@@ -526,7 +535,7 @@
             overflow-wrap: anywhere;
         }
 
-                .dp-section-title {
+        .dp-section-title {
             margin-bottom: 14px;
             padding-bottom: 10px;
             border-bottom: 1px solid #d7e1d8;
@@ -569,12 +578,20 @@
 
         .dp-question {
             color: #26382d;
-            font-weight: 600;
+            font-weight: 400;
         }
 
         .dp-answer {
             color: #1f513a;
+            font-weight: 400;
+        }
+
+        .dp-subheading {
+            background: #e7f0e9;
+            color: #23543e;
             font-weight: 700;
+            padding: 10px;
+            text-align: left;
         }
 
         .dp-empty {
@@ -605,7 +622,7 @@
             padding-top: 30px;
         }
 
-                .dp-signature {
+        .dp-signature {
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -662,7 +679,7 @@
             background: #1f513a;
         }
 
-                .dp-secondary {
+        .dp-secondary {
             background: #fff;
             color: #42564a;
         }
@@ -671,13 +688,11 @@
             background: #f1f5ef;
         }
 
-        /* Elementos exclusivos de impressão: invisíveis na tela */
         .print-header,
         .print-footer {
             display: none;
         }
 
-        /* A tabela de impressão é "transparente" na tela */
         .print-layout,
         .print-layout > tbody,
         .print-layout > tbody > tr,
@@ -708,17 +723,6 @@
             }
         }
 
-        /* =========================================================
-           IMPRESSÃO (A4)
-
-           1) @page com margem pequena e simétrica (dentro da área imprimível).
-           2) Cabeçalho/rodapé: position: fixed com top: 0 / bottom: 0,
-              repetidos pelo navegador em TODAS as páginas.
-           3) thead/tfoot repetidos reservam o espaço exato das imagens
-              (cópia invisível da própria imagem).
-           4) O JS (beforeprint/afterprint) retira o menu e a barra do topo
-              do fluxo apenas durante a impressão.
-           ========================================================= */
         @media print {
             @page {
                 size: A4 portrait;
@@ -735,12 +739,10 @@
                 print-color-adjust: exact !important;
             }
 
-            /* Itens do layout fora do documento (menu lateral, barra do topo, etc.) */
             .print-hide {
                 display: none !important;
             }
 
-            /* Ancestrais do conteúdo: neutraliza o que quebra "fixed" e a paginação */
             .print-ancestor {
                 display: block !important;
                 position: static !important;
@@ -766,7 +768,6 @@
                 padding: 0 !important;
             }
 
-            /* Cabeçalho e rodapé fixos, repetidos em todas as páginas */
             .print-header,
             .print-footer {
                 display: block !important;
@@ -798,7 +799,6 @@
                 print-color-adjust: exact !important;
             }
 
-            /* Tabela de impressão: thead/tfoot repetem em cada página */
             .print-layout {
                 display: table !important;
                 width: 100% !important;
@@ -843,7 +843,6 @@
                 padding-top: 4mm !important;
             }
 
-            /* Cópia invisível da imagem: só reserva a altura exata */
             .print-spacer-img {
                 display: block !important;
                 width: 100% !important;
@@ -851,7 +850,6 @@
                 visibility: hidden !important;
             }
 
-            /* Conteúdo do documento */
             .dp-show {
                 max-width: none !important;
                 margin: 0 !important;
@@ -949,8 +947,17 @@
                 width: 68%;
             }
 
+            .dp-question,
             .dp-answer {
-                font-weight: 700;
+                font-weight: 400 !important;
+            }
+
+            .dp-subheading {
+                background: #e7f0e9 !important;
+                color: #23543e !important;
+                font-weight: 700 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
             }
 
             .dp-empty {
@@ -981,12 +988,6 @@
     </style>
 
     <script>
-        /*
-         * Prepara a página para impressão: remove do fluxo tudo que não faz parte
-         * do documento (menu lateral, barra do topo etc.) e neutraliza estilos dos
-         * ancestrais que quebram "position: fixed" e a paginação.
-         * Tudo é revertido após a impressão, então a tela não é alterada.
-         */
         function prepararImpressaoDocumento() {
             var raiz = document.getElementById('print-root');
 
