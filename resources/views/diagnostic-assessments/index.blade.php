@@ -1,11 +1,8 @@
 <x-app-layout :context="$context">
 
     <x-slot name="header">
-
         <div class="flex items-center justify-between max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
             <div>
-
                 <p class="text-sm font-semibold tracking-wide text-[#3B7D5A] mb-1">
                     SIAPAE
                 </p>
@@ -13,7 +10,6 @@
                 <h2 class="text-2xl md:text-3xl font-bold leading-tight text-[#102A43]">
                     Sondagem Diagnóstica
                 </h2>
-
             </div>
 
             <x-button
@@ -24,9 +20,7 @@
                     Adicionar Sondagem
                 </span>
             </x-button>
-
         </div>
-
     </x-slot>
 
     <div class="diagnostic-page min-h-screen py-6">
@@ -36,7 +30,6 @@
             <div class="diagnostic-card overflow-hidden">
 
                 <div class="px-6 md:px-8 pt-7 pb-5">
-
                     <h1 class="text-xl md:text-2xl font-bold text-[#102A43]">
                         Sondagens registradas
                     </h1>
@@ -44,7 +37,6 @@
                     <p class="mt-1 text-sm md:text-base text-[#66788A]">
                         Consulte as sondagens diagnósticas realizadas para os alunos.
                     </p>
-
                 </div>
 
                 <div class="overflow-x-auto">
@@ -52,9 +44,7 @@
                     <table class="w-full">
 
                         <thead>
-
                             <tr>
-
                                 <th class="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider">
                                     Data
                                 </th>
@@ -74,9 +64,7 @@
                                 <th class="px-6 py-4 text-right text-xs font-bold uppercase tracking-wider">
                                     Ações
                                 </th>
-
                             </tr>
-
                         </thead>
 
                         <tbody>
@@ -84,41 +72,31 @@
                             @forelse ($assessments as $assessment)
 
                                 <tr>
-
                                     <td class="px-6 py-4 whitespace-nowrap">
-
                                         <span class="text-sm font-medium text-[#334E68]">
-                                            {{ optional($assessment->date)->format('d/m/Y') }}
+                                            {{ $assessment->date ? \Carbon\Carbon::parse($assessment->date)->format('d/m/Y') : '—' }}
                                         </span>
-
                                     </td>
 
                                     <td class="px-6 py-4">
-
                                         <span class="text-sm font-semibold text-[#102A43]">
                                             {{ $assessment->student->name ?? 'Aluno não encontrado' }}
                                         </span>
-
                                     </td>
 
                                     <td class="px-6 py-4">
-
                                         <span class="text-sm text-[#66788A]">
                                             {{ $assessment->series ?: '—' }}
                                         </span>
-
                                     </td>
 
                                     <td class="px-6 py-4">
-
                                         <span class="text-sm text-[#66788A]">
                                             {{ $assessment->school ?: '—' }}
                                         </span>
-
                                     </td>
 
                                     <td class="px-6 py-4">
-
                                         <div class="flex items-center justify-end gap-2">
 
                                             <a
@@ -140,7 +118,6 @@
                                                 action="{{ route('diagnostic-assessments.destroy', $assessment->id) }}"
                                                 onsubmit="return confirm('Tem certeza que deseja excluir esta sondagem diagnóstica?');"
                                             >
-
                                                 @csrf
                                                 @method('DELETE')
 
@@ -150,28 +127,20 @@
                                                 >
                                                     Excluir
                                                 </button>
-
                                             </form>
 
                                         </div>
-
                                     </td>
-
                                 </tr>
 
                             @empty
 
                                 <tr>
-
-                                    <td
-                                        colspan="5"
-                                        class="px-6 py-16 text-center"
-                                    >
+                                    <td colspan="5" class="px-6 py-16 text-center">
 
                                         <div class="flex flex-col items-center justify-center">
 
                                             <div class="w-14 h-14 rounded-full bg-[#EDF5F0] flex items-center justify-center mb-4">
-
                                                 <svg
                                                     class="w-7 h-7 text-[#3B7D5A]"
                                                     fill="none"
@@ -185,7 +154,6 @@
                                                         d="M9 12h6m-6 4h6M7 4h10a2 2 0 012 2v12a2 2 0 01-2 2H7a2 2 0 01-2-2V6a2 2 0 012-2z"
                                                     />
                                                 </svg>
-
                                             </div>
 
                                             <h3 class="text-base font-semibold text-[#102A43]">
@@ -206,7 +174,6 @@
                                         </div>
 
                                     </td>
-
                                 </tr>
 
                             @endforelse
@@ -218,13 +185,9 @@
                 </div>
 
                 @if ($assessments->hasPages())
-
                     <div class="px-6 md:px-8 py-5 border-t border-[#E1E7EC]">
-
                         {{ $assessments->links() }}
-
                     </div>
-
                 @endif
 
             </div>
@@ -234,7 +197,6 @@
     </div>
 
     <style>
-
         .diagnostic-page {
             background-color: #EAF3ED !important;
         }
@@ -253,18 +215,18 @@
             border-spacing: 0 !important;
         }
 
-        .diagnostic-card thead {
+        .diagnostic-card thead,
+        .diagnostic-card thead tr,
+        .diagnostic-card thead th {
             background-color: #EAF3ED !important;
         }
 
         .diagnostic-card thead tr {
-            background-color: #EAF3ED !important;
             border-top: 1px solid #DCE7E1 !important;
             border-bottom: 1px solid #DCE7E1 !important;
         }
 
         .diagnostic-card thead th {
-            background-color: #EAF3ED !important;
             color: #286048 !important;
             border-color: #DCE7E1 !important;
         }
@@ -278,17 +240,14 @@
             transition: background-color 0.18s ease !important;
         }
 
-        .diagnostic-card tbody tr:hover {
+        .diagnostic-card tbody tr:hover,
+        .diagnostic-card tbody tr:hover td {
             background-color: #F1F7F3 !important;
         }
 
         .diagnostic-card tbody td {
             background-color: transparent !important;
             border-color: #E2ECE6 !important;
-        }
-
-        .diagnostic-card tbody tr:hover td {
-            background-color: #F1F7F3 !important;
         }
 
         .diagnostic-card a,
@@ -301,7 +260,6 @@
         }
 
         @media (max-width: 768px) {
-
             .diagnostic-page {
                 padding-top: 1rem;
             }
@@ -314,7 +272,6 @@
                 min-width: 850px;
             }
         }
-
     </style>
 
 </x-app-layout>

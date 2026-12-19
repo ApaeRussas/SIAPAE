@@ -114,6 +114,8 @@
                                 $assessment->cognitive ?? []
                             );
 
+                        $professionalAnalysis = $cognitive['professional_analysis'] ?? [];
+
                     @endphp
 
 
@@ -295,7 +297,7 @@
                                     type="text"
                                     id="date"
                                     name="date"
-                                    value="{{ old('date', $assessment->date) }}"
+                                    value="{{ old('date', $date ?? ($assessment->date ? \Illuminate\Support\Carbon::parse($assessment->date)->format('d/m/Y') : '')) }}"
                                     placeholder="dd/mm/aaaa"
                                     maxlength="10"
                                     inputmode="numeric"
@@ -1164,6 +1166,234 @@
 
                     </section>
 
+
+                    {{-- =====================================================
+                         REGISTRO E ANÁLISE DO PROFISSIONAL
+                         ===================================================== --}}
+
+                    <section class="mb-8">
+
+                        <div class="mb-5">
+                            <h2 class="text-lg md:text-xl font-bold text-[#102A43]">
+                                8. Registro e análise do profissional
+                            </h2>
+                            <p class="mt-1 text-sm text-[#66788A]">
+                                Registre as potencialidades, necessidades educacionais e adaptações necessárias ao estudante.
+                            </p>
+                        </div>
+
+                        <div class="rounded-xl border border-[#E1E7EC] p-5 mb-6">
+                            <label for="professional_potentialities" class="block text-sm font-semibold text-[#334E68] mb-2">
+                                Potencialidades identificadas
+                            </label>
+                            <textarea
+                                id="professional_potentialities"
+                                name="cognitive[professional_analysis][potentialities]"
+                                rows="4"
+                                class="w-full rounded-lg border border-[#D7DEE5] bg-white px-3 py-2.5 text-[#243B53] focus:border-[#3B7D5A] focus:ring-2 focus:ring-[#3B7D5A]/10 outline-none"
+                                placeholder="Descreva as potencialidades identificadas no estudante."
+                            >{{ $professionalAnalysis['potentialities'] ?? '' }}</textarea>
+                        </div>
+
+                        <div class="rounded-xl border border-[#E1E7EC] p-5 mb-6">
+                            <h3 class="font-semibold text-[#102A43] mb-3">
+                                Necessidades educacionais específicas
+                            </h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                @foreach ([
+                                    'alternative_communication' => 'Comunicação alternativa',
+                                    'curricular_adjustments' => 'Adequações curriculares',
+                                    'teaching_condition_adaptations' => 'Adaptações das condições de ensino às necessidades específicas do estudante'
+                                ] as $key => $label)
+                                    <label class="assessment-check">
+                                        <input
+                                            type="checkbox"
+                                            name="cognitive[professional_analysis][specific_needs][]"
+                                            value="{{ $key }}"
+                                            {{ in_array($key, $professionalAnalysis['specific_needs'] ?? []) ? 'checked' : '' }}
+                                        >
+                                        <span>{{ $label }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <div class="rounded-xl border border-[#E1E7EC] p-5 mb-6">
+                            <h3 class="font-semibold text-[#102A43] mb-4">
+                                Aspectos avaliados e adaptações propostas
+                            </h3>
+                            <div class="space-y-4">
+                                @foreach ([
+                                    'attention_concentration' => ['Atenção e concentração', 'Atividades curtas e pausas programadas.'],
+                                    'comprehension' => ['Compreensão', 'Comandos simples e demonstração prática.'],
+                                    'memorization' => ['Memorização', 'Repetição, jogos e associação de imagens.'],
+                                    'reading_writing' => ['Leitura e escrita', 'Letras móveis, alfabeto ilustrado e atividades adaptadas.'],
+                                    'logical_reasoning' => ['Raciocínio lógico', 'Jogos, objetos concretos e situações-problema.'],
+                                    'communication' => ['Comunicação', 'Figuras, gestos, Libras ou CAA.'],
+                                    'motor_coordination' => ['Coordenação motora', 'Materiais adaptados e atividades manipulativas.'],
+                                    'autonomy' => ['Autonomia', 'Atividades funcionais e orientação gradual.'],
+                                    'social_interaction' => ['Interação social', 'Jogos cooperativos e atividades coletivas.']
+                                ] as $key => $item)
+                                    <label class="grid grid-cols-1 md:grid-cols-2 gap-2 rounded-lg p-3 hover:bg-[#F8FAFB]">
+                                        <span class="flex items-start gap-2 text-sm text-[#334E68]">
+                                            <input
+                                                type="checkbox"
+                                                class="mt-1"
+                                                name="cognitive[professional_analysis][assessed_aspects][]"
+                                                value="{{ $key }}"
+                                                {{ in_array($key, $professionalAnalysis['assessed_aspects'] ?? []) ? 'checked' : '' }}
+                                            >
+                                            <span>{{ $item[0] }}</span>
+                                        </span>
+                                        <span class="text-sm text-[#66788A] md:pl-2">
+                                            {{ $item[1] }}
+                                        </span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+
+                    </section>
+
+                    <div class="h-px bg-[#E1E7EC] mb-8"></div>
+
+                    {{-- =====================================================
+                         ADEQUAÇÕES
+                         ===================================================== --}}
+
+                    <section class="mb-8">
+                        <div class="mb-5">
+                            <h2 class="text-lg md:text-xl font-bold text-[#102A43]">
+                                9. Avaliação e registro individual dos avanços
+                            </h2>
+                            <p class="mt-1 text-sm text-[#66788A]">
+                                Selecione os tipos de adequação necessários e registre o que pode ser realizado.
+                            </p>
+                        </div>
+
+                        <div class="rounded-xl border border-[#E1E7EC] p-5">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                @foreach ([
+                                    'curricular' => ['Curricular', 'Selecionar e priorizar aprendizagens essenciais e funcionais.'],
+                                    'objectives' => ['De objetivos', 'Estabelecer objetivos individuais, possíveis e progressivos.'],
+                                    'contents' => ['De conteúdos', 'Ajustar a complexidade e a quantidade de conteúdo.'],
+                                    'activities' => ['De atividades', 'Reduzir etapas, simplificar comandos e oferecer diferentes formas de execução.'],
+                                    'time' => ['De tempo', 'Ampliar o tempo e organizar pausas durante as atividades.'],
+                                    'methodology' => ['De metodologia', 'Utilizar atividades práticas, concretas, lúdicas e contextualizadas.'],
+                                    'materials' => ['De materiais', 'Ampliar imagens, utilizar texturas, figuras, objetos e jogos adaptados.'],
+                                    'communication' => ['Comunicação', 'Utilizar Libras, comunicação alternativa, gestos e recursos visuais.'],
+                                    'space' => ['De espaço', 'Organizar ambiente acessível, seguro e adequado às necessidades do aluno.'],
+                                    'assessment' => ['De avaliação', 'Avaliar por observação, registros, produções e demonstrações práticas.']
+                                ] as $key => $item)
+                                    <label class="assessment-check items-start">
+                                        <input
+                                            type="checkbox"
+                                            name="cognitive[professional_analysis][adjustment_types][]"
+                                            value="{{ $key }}"
+                                            {{ in_array($key, $professionalAnalysis['adjustment_types'] ?? []) ? 'checked' : '' }}
+                                        >
+                                        <span>
+                                            <strong class="block">{{ $item[0] }}</strong>
+                                            <span class="block text-sm text-[#66788A]">{{ $item[1] }}</span>
+                                        </span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                    </section>
+
+                    <div class="h-px bg-[#E1E7EC] mb-8"></div>
+
+                    {{-- =====================================================
+                         ÁREAS QUE NECESSITAM DE APOIO
+                         ===================================================== --}}
+
+                    <section class="mb-8">
+                        <div class="mb-5">
+                            <h2 class="text-lg md:text-xl font-bold text-[#102A43]">
+                                10. Áreas que necessitam de apoio
+                            </h2>
+                            <p class="mt-1 text-sm text-[#66788A]">
+                                Selecione todas as opções necessárias.
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2 rounded-xl border border-[#E1E7EC] p-5">
+                            @foreach ([
+                                'attention_concentration' => 'Atenção e concentração',
+                                'memory' => 'Memória',
+                                'language_communication' => 'Linguagem e comunicação',
+                                'reading_writing' => 'Leitura e escrita',
+                                'logical_mathematical_reasoning' => 'Raciocínio lógico-matemático',
+                                'fine_motor_coordination' => 'Coordenação motora fina',
+                                'gross_motor_coordination' => 'Coordenação motora ampla',
+                                'visual_auditory_perception' => 'Percepção visual e auditiva',
+                                'interaction_socialization' => 'Interação e socialização',
+                                'autonomy_daily_life' => 'Autonomia e vida diária',
+                                'behavior_self_regulation' => 'Comportamento e autorregulação',
+                                'mobility_accessibility' => 'Mobilidade e acessibilidade'
+                            ] as $key => $label)
+                                <label class="assessment-check">
+                                    <input
+                                        type="checkbox"
+                                        name="cognitive[professional_analysis][support_areas][]"
+                                        value="{{ $key }}"
+                                        {{ in_array($key, $professionalAnalysis['support_areas'] ?? []) ? 'checked' : '' }}
+                                    >
+                                    <span>{{ $label }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </section>
+
+                    <div class="h-px bg-[#E1E7EC] mb-8"></div>
+
+                    {{-- =====================================================
+                         DECLARAÇÃO E ASSINATURAS
+                         ===================================================== --}}
+
+                    <section class="mb-8">
+                        <div class="mb-5">
+                            <h2 class="text-lg md:text-xl font-bold text-[#102A43]">
+                                11. Declaração e assinaturas
+                            </h2>
+                        </div>
+
+                        <div class="rounded-xl border border-[#E1E7EC] p-5">
+                            <p class="text-sm leading-7 text-[#334E68] mb-6">
+                                Declaro que as informações prestadas nesta entrevista correspondem ao conhecimento que possuo sobre a pessoa atendida e autorizo seu registro para fins de acompanhamento e planejamento dos serviços educacionais e pedagógicos da instituição, respeitados os direitos de privacidade e proteção de dados pessoais.
+                            </p>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <div>
+                                    <label for="responsible_signature" class="block text-sm font-semibold text-[#334E68] mb-2">
+                                        Assinatura do responsável
+                                    </label>
+                                    <input
+                                        type="text"
+                                        id="responsible_signature"
+                                        name="cognitive[professional_analysis][responsible_signature]"
+                                        value="{{ $professionalAnalysis['responsible_signature'] ?? '' }}"
+                                        maxlength="255"
+                                        class="w-full rounded-lg border border-[#D7DEE5] bg-white px-3 py-2.5 text-[#243B53] focus:border-[#3B7D5A] focus:ring-2 focus:ring-[#3B7D5A]/10 outline-none"
+                                    >
+                                </div>
+                                <div>
+                                    <label for="professional_signature" class="block text-sm font-semibold text-[#334E68] mb-2">
+                                        Assinatura do profissional
+                                    </label>
+                                    <input
+                                        type="text"
+                                        id="professional_signature"
+                                        name="cognitive[professional_analysis][professional_signature]"
+                                        value="{{ $professionalAnalysis['professional_signature'] ?? '' }}"
+                                        maxlength="255"
+                                        class="w-full rounded-lg border border-[#D7DEE5] bg-white px-3 py-2.5 text-[#243B53] focus:border-[#3B7D5A] focus:ring-2 focus:ring-[#3B7D5A]/10 outline-none"
+                                    >
+                                </div>
+                            </div>
+                        </div>
+                    </section>
 
                     {{-- =====================================================
                          BOTÕES

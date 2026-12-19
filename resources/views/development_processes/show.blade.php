@@ -1,4 +1,3 @@
-
 @php
     $process = $process ?? $development_process ?? null;
 
